@@ -138,6 +138,11 @@ table.t th{background:var(--bg);position:sticky;top:0;cursor:pointer}
 .mbox{background:var(--panel);border-radius:12px;width:min(960px,100%);max-height:94vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.4)}
 .mhd{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line)}.mhd .nm{flex:1;word-break:break-all}
 .mbody{padding:12px;overflow:auto}.pvp{display:flex;flex-direction:column;align-items:center;gap:14px}.pvp figure{margin:0;text-align:center}.pvp{align-items:safe center}.pvc{background:#fff;box-shadow:0 2px 10px #0003;max-width:none}.pvc canvas{width:100%;height:100%;display:block}.pvbar{position:sticky;top:-12px;left:0;background:var(--panel);z-index:2;padding:6px 0;margin:0 0 8px}.pvp figcaption{font-size:12px;color:var(--mute);margin-top:4px}
+.xgrid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}.xbox{width:176px;height:176px;margin:0 auto 6px;display:grid;place-items:center;position:relative;overflow:hidden}
+.xbox canvas{transition:transform .15s;box-shadow:0 1px 4px #0004;background:#fff}.xgrid .thumb{cursor:pointer;--pc:#2f6fde}.lb.ok{color:var(--acc);font-weight:600}
+.grid .xbox::after,.xbig.grid::after{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(#2f6fde55 1px,transparent 1px),linear-gradient(90deg,#2f6fde55 1px,transparent 1px);background-size:22px 22px}
+.xbig{position:relative;display:grid;place-items:center;justify-content:center;min-height:300px;overflow:hidden;padding:20px;background:var(--bg);border-radius:8px}.xbig canvas{transition:transform .12s;box-shadow:0 2px 10px #0003;background:#fff}.xbox2{display:grid;place-items:center;min-height:min(660px,70vh)}
+.xbar{margin-bottom:8px}
 footer{margin-top:50px;padding-top:18px;border-top:1px solid var(--line);color:var(--mute);font-size:13px}
 </style>
 <div id="pal"><div class="box"><input id="palq" placeholder="Gõ tên công cụ, ví dụ: nén ảnh, gộp pdf, mật khẩu…" autocomplete="off"><ul id="pall"></ul></div></div>
@@ -421,13 +426,26 @@ tool({id:'anh-cat',cat:'img',name:'Cắt ảnh',desc:'Kéo chọn vùng cắt ho
   ['x','y','w','h'].forEach(k=>$('#'+k,el).onchange=()=>{r[k]=val(el,k);draw()});
   $('#go',el).onclick=async()=>{const o=cv(r.w,r.h);o.getContext('2d').drawImage(img,r.x,r.y,r.w,r.h,0,0,r.w,r.h);const t=val(el,'fmt');download(await toBlob(o,t),baseName(f.name)+'-cat.'+mimeExt[t])};draw()})}});
 
-tool({id:'anh-xoay-lat',cat:'img',name:'Xoay & lật ảnh',desc:'Xoay 90°, 180°, góc tuỳ ý; lật ngang, lật dọc',kw:'rotate flip',run(el){
- imgStage(el,(img,f)=>{el.innerHTML=`<div class="pane"><div class="row"><button class="btn" data-a="-90">Xoay trái</button><button class="btn" data-a="90">Xoay phải</button><button class="btn" data-a="180">Xoay 180°</button><button class="btn" data-f="h">Lật ngang</button><button class="btn" data-f="v">Lật dọc</button>${num('deg','Góc tuỳ ý (°)',0)}${opt('bg','Nền','<input type="color" value="#ffffff">')}${ck('tr','Nền trong suốt',true)}<button class="btn p" id="go">Tải PNG</button></div><canvas id="c" class="preview"></canvas></div>`;
-  let a=0,fh=1,fv=1;const c=$('#c',el);
-  const draw=()=>{const rad=(a+val(el,'deg'))*Math.PI/180,W=img.naturalWidth,H=img.naturalHeight;const cw=Math.abs(W*Math.cos(rad))+Math.abs(H*Math.sin(rad)),ch=Math.abs(W*Math.sin(rad))+Math.abs(H*Math.cos(rad));c.width=Math.round(cw);c.height=Math.round(ch);const x=c.getContext('2d');if(!val(el,'tr')){x.fillStyle=val(el,'bg');x.fillRect(0,0,cw,ch)}x.translate(cw/2,ch/2);x.rotate(rad);x.scale(fh,fv);x.drawImage(img,-W/2,-H/2)};
-  $$('[data-a]',el).forEach(b=>b.onclick=()=>{a=(a+ +b.dataset.a)%360;draw()});$$('[data-f]',el).forEach(b=>b.onclick=()=>{if(b.dataset.f==='h')fh*=-1;else fv*=-1;draw()});
-  $$('input',el).forEach(i=>i.oninput=draw);$('#go',el).onclick=async()=>download(await toBlob(c),baseName(f.name)+'-xoay.png');draw()})}});
-
+tool({id:'anh-xoay-lat',cat:'img',name:'Xoay, lật & căn thẳng ảnh',desc:'Xoay 90°, lật, căn thẳng góc lẻ có lưới căn; chỉnh tuỳ ý, hoàn tác, ưng ý mới tải',kw:'rotate flip straighten deskew',run(el){
+ imgStage(el,(img,f)=>{el.innerHTML=`<div class="pane"><div class="row xbar"><button class="btn" data-a="-90">⟲ Trái 90°</button><button class="btn" data-a="90">⟳ Phải 90°</button><button class="btn" data-a="180">180°</button><button class="btn" data-f="h">⇋ Lật ngang</button><button class="btn" data-f="v">⇵ Lật dọc</button></div>
+  <div class="row xbar"><label class="fld" style="flex:2 1 260px">Căn thẳng (góc lẻ): <b id="dv">0°</b><input type="range" id="deg" min="-45" max="45" step="0.1" value="0"></label><button class="btn sm" data-d="-0.1">−0,1°</button><button class="btn sm" data-d="0.1">+0,1°</button><button class="btn sm" data-d="0">Về 0</button></div>
+  <div class="row xbar">${ck('grid','Hiện lưới căn',true)}${ck('crop','Cắt bỏ góc trống',true)}${ck('tr','Nền trong suốt',false)}${opt('bg','Nền','<input type="color" value="#ffffff">')}${fmtSel('image/png')}<span style="flex:1"></span><button class="btn" id="undo" disabled>↶ Hoàn tác</button><button class="btn" id="reset">Đặt lại</button><button class="btn p" id="go">Tải ảnh</button></div>
+  <div class="xbig" id="wrap"><canvas id="c" class="preview"></canvas></div><p class="note" id="info"></p></div>`;
+  let S={a:0,fh:1,fv:1,d:0};const hist=[];const c=$('#c',el);const snap=()=>{hist.push(JSON.stringify(S));$('#undo',el).disabled=false};
+  const render=(cnv,scale)=>{const rad=(S.a+S.d)*Math.PI/180,W=img.naturalWidth*scale,H=img.naturalHeight*scale;let cw=Math.abs(W*Math.cos(rad))+Math.abs(H*Math.sin(rad)),ch=Math.abs(W*Math.sin(rad))+Math.abs(H*Math.cos(rad));
+   if(val(el,'crop')&&S.d){const r0=S.a*Math.PI/180,w0=Math.abs(W*Math.cos(r0))+Math.abs(H*Math.sin(r0)),h0=Math.abs(W*Math.sin(r0))+Math.abs(H*Math.cos(r0)),t=Math.abs(S.d*Math.PI/180),sn=Math.sin(t),cs=Math.cos(t);
+    /* hình chữ nhật lớn nhất cùng tỉ lệ nằm trọn trong ảnh đã xoay */const k=Math.min(w0/(w0*cs+h0*sn),h0/(w0*sn+h0*cs));cw=w0*k;ch=h0*k}
+   cnv.width=Math.max(1,Math.round(cw));cnv.height=Math.max(1,Math.round(ch));const x=cnv.getContext('2d');const t=$('#tr',el).checked;if(!t){x.fillStyle=val(el,'bg');x.fillRect(0,0,cw,ch)}else x.clearRect(0,0,cw,ch);
+   x.save();x.translate(cw/2,ch/2);x.rotate(rad);x.scale(S.fh,S.fv);x.imageSmoothingQuality='high';x.drawImage(img,-W/2,-H/2,W,H);x.restore()};
+  const draw=()=>{const sc=Math.min(1,1400/Math.max(img.naturalWidth,img.naturalHeight));render(c,sc);$('#dv',el).textContent=S.d.toFixed(1).replace('.',',')+'°';$('#deg',el).value=S.d;$('#wrap',el).classList.toggle('grid',val(el,'grid'));
+   const tmp={};$('#info',el).textContent=`Góc: ${((S.a%360)+360)%360}° ${S.d?'+ '+S.d.toFixed(1).replace('.',',')+'°':''}${S.fh<0?' · lật ngang':''}${S.fv<0?' · lật dọc':''} · Kích thước khi tải: ${Math.round(c.width/sc)}×${Math.round(c.height/sc)} px`};
+  $$('[data-a]',el).forEach(b=>b.onclick=()=>{snap();S.a=(S.a+ +b.dataset.a)%360;draw()});$$('[data-f]',el).forEach(b=>b.onclick=()=>{snap();if(b.dataset.f==='h')S.fh*=-1;else S.fv*=-1;draw()});
+  let s1=false;$('#deg',el).oninput=e=>{if(!s1){snap();s1=true}S.d=Math.round(+e.target.value*10)/10;draw()};$('#deg',el).onchange=()=>s1=false;
+  $$('[data-d]',el).forEach(b=>b.onclick=()=>{snap();S.d=b.dataset.d==='0'?0:Math.max(-45,Math.min(45,Math.round((S.d+ +b.dataset.d)*10)/10));draw()});
+  $('#undo',el).onclick=()=>{const s=hist.pop();if(s)S=JSON.parse(s);$('#undo',el).disabled=!hist.length;draw()};$('#reset',el).onclick=()=>{snap();S={a:0,fh:1,fv:1,d:0};draw()};
+  ['grid','crop','tr','bg'].forEach(k=>$('#'+k,el).addEventListener('input',draw));
+  document.addEventListener('keydown',function kz(e){if(!el.isConnected)return document.removeEventListener('keydown',kz);if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)&&hist.length){e.preventDefault();$('#undo',el).click()}});
+  $('#go',el).onclick=async()=>{const o=document.createElement('canvas');render(o,1);const t=val(el,'fmt');download(await toBlob(o,t,.95),baseName(f.name)+'-xoay.'+mimeExt[t])};draw()})}});
 tool({id:'anh-chinh-sua',cat:'img',name:'Chỉnh sửa ảnh',desc:'Độ sáng, tương phản, bão hoà, màu, mờ, đen trắng, sepia, bộ lọc sẵn',kw:'photo editor filter brightness',run(el){
  const F=[['br','Độ sáng',100,0,200,'%'],['ct','Tương phản',100,0,200,'%'],['sa','Bão hoà',100,0,300,'%'],['hu','Xoay màu',0,-180,180,'deg'],['bl','Làm mờ',0,0,20,'px'],['gs','Đen trắng',0,0,100,'%'],['se','Sepia',0,0,100,'%'],['iv','Âm bản',0,0,100,'%'],['op','Độ trong',100,0,100,'%']];
  const P={'Gốc':{},'Ấm':{br:105,sa:120,se:25},'Lạnh':{hu:-15,sa:90,br:102},'Cổ điển':{se:60,ct:90,br:105},'Đen trắng đậm':{gs:100,ct:140},'Rực rỡ':{sa:170,ct:115},'Mờ ảo':{bl:2,br:110,ct:90}};
@@ -560,10 +578,57 @@ tool({id:'pdf-xoa-trang',cat:'pdf',name:'Xoá trang PDF',desc:'Bỏ các trang k
  pdfSimple(el,{info:pageCountInfo,btn:'Xoá trang',opts:opt('r','Trang cần xoá (vd: 2,4-5)','<input>'),pick:{id:'r',mode:'set',label:'XOÁ',color:'#d14a2b',dim:true,hint:'Bấm vào trang muốn xoá (trang bị đánh dấu đỏ sẽ bị xoá)',sum:(s,n)=>s.length?`Sẽ <b class="bad">xoá ${s.length} trang</b>: ${compact(s)} · Còn lại <b>${n-s.length}</b> trang${s.length>=n?' <b class="bad">(không thể xoá hết)</b>':''}`:'Chưa chọn trang nào để xoá'},
  go:async([f],el,out)=>{const s=await loadPdf(f);const ps=[...new Set(parseRanges(val(el,'r'),s.getPageCount()))].sort((a,b)=>b-a);if(ps.length>=s.getPageCount())throw new Error('Không thể xoá hết các trang');ps.forEach(p=>s.removePage(p-1));await pdfOut(s,baseName(f.name)+'-da-xoa.pdf',out,s.getPageCount()+' trang còn lại')}})}});
 
-tool({id:'pdf-xoay',cat:'pdf',name:'Xoay trang PDF',desc:'Xoay toàn bộ hoặc một số trang 90°, 180°, 270°',kw:'rotate',run(el){
- pdfSimple(el,{info:pageCountInfo,btn:'Xoay',opts:sel('a','Góc',[['90','90° phải'],['270','90° trái'],['180','180°']],'90')+opt('r','Trang (để trống = tất cả)','<input>'),pick:{id:'r',mode:'set',label:'XOAY',color:'#2f6fde',rot:'a',allIfEmpty:true,hint:'Bấm chọn trang cần xoay; không chọn = xoay tất cả. Hình thu nhỏ hiển thị hướng sau khi xoay',sum:(s,n)=>s.length?`Sẽ xoay ${s.length} trang: ${compact(s)}`:`Chưa chọn: sẽ xoay <b>tất cả ${n} trang</b>`},
- go:async([f],el,out)=>{const{degrees}=await PL();const s=await loadPdf(f),N=s.getPageCount();const ps=val(el,'r').trim()?parseRanges(val(el,'r'),N):[...Array(N)].map((_,i)=>i+1);ps.forEach(p=>{const pg=s.getPage(p-1);pg.setRotation(degrees((pg.getRotation().angle+ +val(el,'a'))%360))});await pdfOut(s,baseName(f.name)+'-xoay.pdf',out)}})}});
-
+tool({id:'pdf-xoay',cat:'pdf',name:'Xoay & căn thẳng trang PDF',desc:'Xoay từng trang 90°/180°, căn thẳng góc lẻ cho trang scan bị nghiêng; xem trực tiếp, hoàn tác, ưng ý mới lưu',kw:'rotate straighten deskew xoay can thang',run(el){
+ el.innerHTML=`<div class="pane"><div id="pk"></div><div id="ed" hidden>
+  <div class="row xbar"><span class="note" id="selinfo"></span><span style="flex:1"></span><button class="btn sm" id="sa">Chọn tất cả</button><button class="btn sm" id="sn">Bỏ chọn</button></div>
+  <div class="row xbar"><button class="btn" data-r="-90">⟲ Trái 90°</button><button class="btn" data-r="90">⟳ Phải 90°</button><button class="btn" data-r="180">180°</button>
+   <label class="fld" style="flex:2 1 260px">Căn thẳng (góc lẻ): <b id="fv">0°</b><input type="range" id="fine" min="-15" max="15" step="0.1" value="0"></label>
+   <button class="btn sm" data-f="-0.5">−0,5°</button><button class="btn sm" data-f="0.5">+0,5°</button></div>
+  <div class="row xbar">${ck('grid','Hiện lưới căn',true)}${ck('fit','Thu nhỏ để không mất góc khi căn thẳng',false)}<span style="flex:1"></span><button class="btn" id="undo" disabled>↶ Hoàn tác</button><button class="btn" id="reset">Đặt lại</button><button class="btn p" id="save">Lưu PDF</button></div>
+  <p class="note">Bấm vào trang để chọn (chọn nhiều được); các nút xoay áp dụng cho trang đang chọn, chưa chọn trang nào thì áp dụng cho tất cả. Bấm "Phóng to" để căn thẳng thật chính xác trên trang lớn.</p>
+  <div class="thumbs xgrid" id="g"></div></div></div>`;
+ const out=resultList(el);out.box.hidden=true;let file,buf,pd,P=[],sel=new Set,hist=[];
+ const snap=()=>{hist.push(JSON.stringify(P.map(p=>[p.r,p.f])));if(hist.length>100)hist.shift();$('#undo',el).disabled=false};
+ const targets=()=>sel.size?[...sel]:P.map((_,i)=>i);
+ const tf=p=>{const k=(p.r%180)?Math.min(p.w,p.h)/Math.max(p.w,p.h):1;return`rotate(${p.r+p.f}deg) scale(${k})`};
+ const label=p=>{const r=((p.r%360)+360)%360;return(r?r+'°':'')+(p.f?(r?' + ':'')+(p.f>0?'+':'')+p.f.toFixed(1).replace('.',',')+'°':'')||'Không xoay'};
+ const paint=()=>{P.forEach((p,i)=>{const t=$(`.thumb[data-i="${i}"]`,el);if(!t)return;t.classList.toggle('on',sel.has(i));$('canvas',t).style.transform=tf(p);$('.lb',t).textContent=label(p);$('.lb',t).classList.toggle('ok',!!(p.r%360||p.f))});
+  $('#g',el).classList.toggle('grid',val(el,'grid'));const t=targets();$('#selinfo',el).textContent=sel.size?`Đang chọn ${sel.size}/${P.length} trang`:`Chưa chọn: thao tác áp dụng cho tất cả ${P.length} trang`;
+  const fs=t.map(i=>P[i].f);const same=fs.every(v=>v===fs[0]);$('#fine',el).value=same?fs[0]:0;$('#fv',el).textContent=same?(fs[0]||0).toFixed(1).replace('.',',')+'°':'(khác nhau)'};
+ const rot=(idx,d)=>{snap();idx.forEach(i=>P[i].r=((P[i].r+d)%360+360)%360);paint()};
+ const fine=(idx,v,rel)=>{idx.forEach(i=>P[i].f=Math.max(-45,Math.min(45,Math.round((rel?P[i].f+v:v)*10)/10)));paint()};
+ filePick($('#pk',el),{accept:'.pdf',label:'Chọn tệp PDF cần xoay / căn thẳng',onFiles:async([f])=>{file=f;buf=await readBuf(f);pd=await pdfDoc(buf.slice(0));P=[];sel.clear();hist=[];$('#undo',el).disabled=true;$('#ed',el).hidden=false;const g=$('#g',el);g.innerHTML='';out.box.hidden=true;
+  for(let i=1;i<=Math.min(pd.numPages,400);i++){const pg=await pd.getPage(i),v=pg.getViewport({scale:1}),vp=pg.getViewport({scale:170/Math.max(v.width,v.height)*Math.max(2,devicePixelRatio)});const c=cv(vp.width,vp.height),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+   const w=vp.width/Math.max(2,devicePixelRatio),hh=vp.height/Math.max(2,devicePixelRatio);c.style.width=w+'px';c.style.height=hh+'px';P.push({r:0,f:0,w,h:hh});
+   const t=h(`<div class="thumb" data-i="${i-1}"><div class="xbox"></div><div>Trang ${i} · <span class="lb note"></span></div><div class="bt"><button class="btn" data-a="l" title="Xoay trái">⟲</button><button class="btn" data-a="r" title="Xoay phải">⟳</button><button class="btn" data-a="z">Phóng to</button></div></div>`);$('.xbox',t).append(c);g.append(t);paint();await pg.render({canvasContext:x,viewport:vp}).promise}paint()}});
+ $('#g',el).onclick=e=>{const t=e.target.closest('.thumb');if(!t)return;const i=+t.dataset.i,b=e.target.closest('button');
+  if(b){if(b.dataset.a==='l')rot([i],-90);if(b.dataset.a==='r')rot([i],90);if(b.dataset.a==='z')bigEdit(i);return}sel.has(i)?sel.delete(i):sel.add(i);paint()};
+ $('#sa',el).onclick=()=>{P.forEach((_,i)=>sel.add(i));paint()};$('#sn',el).onclick=()=>{sel.clear();paint()};
+ $$('[data-r]',el).forEach(b=>b.onclick=()=>rot(targets(),+b.dataset.r));
+ let fineSnap=false;$('#fine',el).addEventListener('pointerdown',()=>{snap();fineSnap=true});$('#fine',el).oninput=e=>{if(!fineSnap){snap();fineSnap=true}fine(targets(),+e.target.value)};$('#fine',el).onchange=()=>fineSnap=false;
+ $$('[data-f]',el).forEach(b=>b.onclick=()=>{snap();fine(targets(),+b.dataset.f,true)});
+ $('#undo',el).onclick=()=>{const s=hist.pop();if(s)JSON.parse(s).forEach(([r,f],i)=>{P[i].r=r;P[i].f=f});$('#undo',el).disabled=!hist.length;paint()};
+ $('#reset',el).onclick=()=>{snap();P.forEach(p=>{p.r=0;p.f=0});paint()};$('#grid',el).onchange=paint;
+ document.addEventListener('keydown',function kz(e){if(!el.isConnected)return document.removeEventListener('keydown',kz);if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)&&!$('#undo',el).disabled){e.preventDefault();$('#undo',el).click()}});
+ /* chỉnh một trang trên khung lớn */
+ const bigEdit=async i=>{const p=P[i];const md=modal(`Trang ${i+1} / ${P.length} · xoay & căn thẳng`);md.body.innerHTML=`<div class="row pvbar"><button class="btn sm" data-b="-90">⟲ 90°</button><button class="btn sm" data-b="90">⟳ 90°</button><label class="fld" style="flex:2 1 220px">Góc lẻ: <b id="bv"></b><input type="range" id="bf" min="-15" max="15" step="0.1"></label><button class="btn sm" data-bf="-0.1">−0,1°</button><button class="btn sm" data-bf="0.1">+0,1°</button><button class="btn sm" data-bf="0">Về 0</button></div><div class="xbig grid"><div class="xbox2"></div></div><p class="note">Kéo thanh trượt cho tới khi dòng chữ song song với đường lưới. Đóng khung này là xong, thay đổi đã áp vào trang.</p>`;
+  const pg=await pd.getPage(i+1),v=pg.getViewport({scale:1});const W=Math.min(640,md.body.clientWidth-40),sc=W/Math.max(v.width,v.height),vp=pg.getViewport({scale:sc*Math.max(2,devicePixelRatio)});const c=cv(vp.width,vp.height),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);c.style.width=v.width*sc+'px';c.style.height=v.height*sc+'px';$('.xbox2',md.body).append(c);
+  const bw={w:v.width*sc,h:v.height*sc};const up=()=>{c.style.transform=tf({...p,...bw});$('#bv',md.body).textContent=p.f.toFixed(1).replace('.',',')+'°';$('#bf',md.body).value=p.f;paint()};up();
+  $$('[data-b]',md.body).forEach(b=>b.onclick=()=>{snap();p.r=((p.r+ +b.dataset.b)%360+360)%360;up()});
+  let s1=false;$('#bf',md.body).oninput=e=>{if(!s1){snap();s1=true}p.f=Math.round(+e.target.value*10)/10;up()};$('#bf',md.body).onchange=()=>s1=false;
+  $$('[data-bf]',md.body).forEach(b=>b.onclick=()=>{snap();p.f=b.dataset.bf==='0'?0:Math.max(-45,Math.min(45,Math.round((p.f+ +b.dataset.bf)*10)/10));up()});
+  await pg.render({canvasContext:x,viewport:vp}).promise};
+ /* lưu: xoay 90° giữ nguyên dữ liệu; góc lẻ xoay nội dung dạng vector (không làm mờ) */
+ $('#save',el).onclick=async()=>{const{degrees,PDFName}=await PL();const d=await PDFLib.PDFDocument.load(buf,{ignoreEncryption:true});const ctx=d.context;let fineN=0;
+  d.getPages().forEach((pg,i)=>{const p=P[i];if(!p)return;if(p.r)pg.setRotation(degrees((pg.getRotation().angle+p.r)%360));
+   if(p.f){fineN++;const mb=pg.getMediaBox(),cx=mb.x+mb.width/2,cy=mb.y+mb.height/2;const rot0=((pg.getRotation().angle%360)+360)%360;const th=-p.f*Math.PI/180*((rot0/90)%2?1:1);const W=mb.width,H=mb.height;
+    const s=val(el,'fit')?Math.min(1,W/(W*Math.abs(Math.cos(th))+H*Math.abs(Math.sin(th))),H/(W*Math.abs(Math.sin(th))+H*Math.abs(Math.cos(th)))):1;
+    const a=s*Math.cos(th),b=s*Math.sin(th),e=cx-(a*cx-b*cy),f=cy-(b*cx+a*cy);
+    const pre=ctx.register(ctx.stream(`q ${[a,b,-b,a,e,f].map(n=>n.toFixed(6)).join(' ')} cm\n`)),post=ctx.register(ctx.stream('\nQ\n'));
+    const cur=pg.node.get(PDFName.of('Contents'));const arr=[pre];if(cur){if(cur.asArray)arr.push(...cur.asArray());else arr.push(cur)}arr.push(post);pg.node.set(PDFName.of('Contents'),ctx.obj(arr))}});
+  out.clear();out.box.hidden=false;await pdfOut(d,baseName(file.name)+'-xoay.pdf',out,fineN?`${fineN} trang căn thẳng góc lẻ (giữ nét vector)`:'Chỉ xoay 90°: giữ nguyên 100% chất lượng');
+  if(fineN)out.msg('Lưu ý: chữ ký số / ghi chú dạng annotation (nếu có) không xoay theo góc lẻ.');out.box.scrollIntoView({behavior:'smooth',block:'nearest'})};
+}});
 tool({id:'pdf-sap-xep',cat:'pdf',name:'Sắp xếp lại trang PDF',desc:'Nhập thứ tự trang mới, đảo ngược thứ tự',kw:'reorder sort',run(el){
  pdfSimple(el,{info:pageCountInfo,btn:'Sắp xếp',opts:opt('r','Thứ tự mới (vd: 3,1,2,4-10)','<input>')+ck('rev','Đảo ngược toàn bộ',false),pick:{id:'r',mode:'order',label:'',color:'#7a4fd6',hint:'Bấm lần lượt các trang theo thứ tự bạn muốn; số tím là vị trí mới',sum:(s,n)=>s.length?`Thứ tự mới (${s.length} trang): ${s.join(' → ')}${s.length<n?' · <span class="bad">Các trang không chọn sẽ bị bỏ</span>':''}`:'Chưa chọn thứ tự'},
  go:async([f],el,out)=>{const{PDFDocument}=await PL();const s=await loadPdf(f),N=s.getPageCount();let ps=val(el,'rev')?[...Array(N)].map((_,i)=>N-i):parseRanges(val(el,'r'),N);if(!ps.length)throw new Error('Chưa nhập thứ tự');const d=await PDFDocument.create();(await d.copyPages(s,ps.map(p=>p-1))).forEach(p=>d.addPage(p));await pdfOut(d,baseName(f.name)+'-sap-xep.pdf',out)}})}});
@@ -1132,6 +1197,31 @@ tool({id:'chiet-khau',cat:'biz',name:'Tính giảm giá & khuyến mãi',desc:'G
  el.innerHTML=`<div class="pane"><div class="row">${num('p','Giá gốc (đ)',500000)}${opt('d','Các mức giảm % (cách nhau dấu phẩy)','<input value="20, 10">')}${num('x','Mua X',0)}${num('y','Tặng Y',0)}</div><div class="stats" id="o"></div></div>`;
  const go=()=>{let p=val(el,'p');const o=p;val(el,'d').split(',').map(Number).filter(n=>n>0).forEach(d=>p*=1-d/100);const x=val(el,'x'),y=val(el,'y');const eff=x&&y?p*x/(x+y):p;
   $('#o',el).innerHTML=[['Giá sau giảm',vnd(p)+' đ'],['Tiết kiệm',vnd(o-p)+' đ ('+((1-p/o)*100).toFixed(1)+'%)'],...(x&&y?[['Giá thực / sp (mua '+x+' tặng '+y+')',vnd(eff)+' đ'],['Tổng giảm thực',((1-eff/o)*100).toFixed(1)+'%']]:[])].map(([n,v])=>`<div class="stat"><small>${n}</small><b>${v}</b></div>`).join('')};$$('input',el).forEach(i=>i.oninput=go);go()}});
+/* ===== SỬA DẤU TIẾNG VIỆT SAU OCR (từ điển âm tiết + cặp từ ghép, giải mã Viterbi) ===== */
+const VI_RE=/^[a-zàáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]+$/;
+const viSk=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d');
+/* chuẩn hoá vị trí dấu thanh kiểu cũ/mới (hòa ↔ hoà, thủy ↔ thuỷ) để so khớp */
+function viCanon(w){const m=w.normalize('NFD');const r=m.match(/^(.*?)([ou])([̣̀́̉̃])([aey])$/);return r?(r[1]+r[2]+r[4]+r[3]).normalize('NFC'):w}
+/* tách mỗi chữ thành [chữ gốc, dấu mũ/móc, dấu thanh] để đo độ khác nhau giữa hai cách đặt dấu */
+function viParts(s){const out=[];for(const ch of s){const d=ch.normalize('NFD');let base=d[0],shape='',tone='';for(const m of d.slice(1)){if(/[̛̂̆]/.test(m))shape+=m;else tone+=m}if(ch==='đ'){base='d';shape='đ'}out.push([base,shape,tone])}return out}
+function viDist(a,b){const A=viParts(a),B=viParts(b);let d=0;for(let i=0;i<A.length;i++){const sh=A[i][1]!==B[i][1],tn=A[i][2]!==B[i][2];d+=sh&&tn?VI_W.both:(sh?1:0)+(tn?1:0)}return d}
+let _lm=null;
+function viLM(){if(_lm)return _lm;_lm=(async()=>{const r=await fetch(new URL('lib/vi-lm.json',location.href));if(!r.ok)throw 0;const d=await r.json();const idx=new Map(d.s.map((s,i)=>[viCanon(s),i])),bySk=new Map();d.s.forEach((s,i)=>{const k=viSk(s);let a=bySk.get(k);if(!a)bySk.set(k,a=[]);a.push(i)});const D=d.d||d.s.map(()=>0);const F=d.f.map((f,i)=>f+VI_W.dfw*D[i]);return{S:d.s,F,idx,bySk,P:new Set(d.p),Q:new Set(d.q||[]),tot:F.reduce((a,b)=>a+b,0)+d.s.length}})().catch(()=>null);return _lm}
+const VI_W={dist:1.6,uni:0.3,pair:3.2,cpair:.8,keep:0.6,invalid:3,margin:1,both:0.8,dfw:20,upDist:.45,upUni:3,cap:1.5};
+/* sửa một dãy từ (đúng thứ tự trên dòng); trả về mảng từ đã sửa */
+function viFixSeq(lm,toks){if(!lm)return toks;const out=toks.slice();let i=0;
+ while(i<toks.length){const run=[];while(i<toks.length){const lo=toks[i].toLowerCase().normalize('NFC');const m=lo.match(/^([^\p{L}]*)(\p{L}+)([^\p{L}]*)$/u);if(!m||!VI_RE.test(m[2])||m[2].length>7)break;run.push({i,k:i,pre:m[1],w:m[2],post:m[3],orig:toks[i]});i++;if(m[3]&&/[.,;:!?)]/.test(m[3]))break}
+  if(!run.length){i++;continue}
+  const lp=x=>Math.log((x+1)/lm.tot);const tw=(a,b)=>a<0||b<0?0:lm.P.has(a*16384+b)?VI_W.pair:lm.Q.has(a*16384+b)?VI_W.cpair:0;
+  run.forEach(t=>t.cw=viCanon(t.w));const cands=run.map(t=>{const own=lm.idx.get(t.cw);t.own=own;const lt=t.orig.replace(/[^\p{L}]/gu,'');const up=t.up=/^\p{Lu}{2,}$/u.test(lt)&&viSk(t.w)===t.w;const pv=t.k>0?toks[t.k-1]:'';const capN=t.k>0&&!/[.:;!?\-–—•+*)\]]$/.test(pv)&&/^\p{Lu}\p{Ll}/u.test(lt);const list=(lm.bySk.get(viSk(t.w))||[]).map(c=>{const dd=viDist(viCanon(lm.S[c]),t.cw);return{c,e:-VI_W.dist*(up?VI_W.upDist:1)*dd+VI_W.uni*(up?VI_W.upUni:1)*lp(lm.F[c])+(c===own?VI_W.keep+(capN?VI_W.cap:0):0)}});if(own==null)list.push({c:-1,e:-VI_W.invalid+VI_W.uni*lp(0)});return list.sort((a,b)=>b.e-a.e).slice(0,14)});
+  /* Viterbi */let prev=cands[0].map(x=>({s:x.e,b:null,c:x.c}));const trail=[prev];
+  for(let k=1;k<run.length;k++){const cur=cands[k].map(x=>{let best=-1e9,bp=null;for(const p of prev){const tr=tw(p.c,x.c);const v=p.s+tr;if(v>best){best=v;bp=p}}return{s:best+x.e,b:bp,c:x.c}});trail.push(cur);prev=cur}
+  let node=prev.reduce((a,b)=>b.s>a.s?b:a);const ch=Array(run.length);for(let k=run.length-1;k>=0;k--){ch[k]=node.c;node=node.b}
+  const em=(k,c)=>{const x=cands[k].find(z=>z.c===c);return x?x.e:-1e9};
+  for(let k=0;k<run.length;k++){const t=run[k];if(t.own==null||ch[k]===t.own)continue;const L=k?ch[k-1]:-1,R=k<run.length-1?ch[k+1]:-1;
+   const gain=(em(k,ch[k])+tw(L,ch[k])+tw(ch[k],R))-(em(k,t.own)+tw(L,t.own)+tw(t.own,R));if(gain<VI_W.margin)ch[k]=t.own}
+  for(let k=run.length-1;k>=0;k--){const t=run[k];node={c:ch[k]};if(node.c>=0&&node.c!==t.own&&viCanon(lm.S[node.c])!==t.cw){let w=lm.S[node.c];const o=t.orig.replace(/^[^\p{L}]*/u,'').replace(/[^\p{L}]*$/u,'');if(o===o.toUpperCase()&&o.length>1)w=w.toUpperCase();else if(o[0]===o[0].toUpperCase())w=w[0].toUpperCase()+w.slice(1);out[t.i]=t.pre+w+t.post}}}
+ return out}
 /* ===== CHUYỂN ĐỔI PDF → WORD / EXCEL / POWERPOINT + OCR ===== */
 const xe=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'');
 
@@ -1140,10 +1230,31 @@ let _ocr=null,OCRLOG=null;
 function ocrWorker(){if(_ocr)return _ocr;_ocr=(async()=>{await lib('tess');const local=(LIBSRC.tess||'').startsWith('lib/');const abs=p=>new URL(p,location.href).href;
  const o=local?{workerPath:abs('lib/tesseract/worker.min.js'),corePath:abs('lib/tesseract/core'),langPath:abs('lib/tesseract/lang'),workerBlobURL:false}:{workerPath:J+'tesseract.js@5.1.1/dist/worker.min.js',corePath:J+'tesseract.js-core@5.1.1'};
  o.logger=m=>OCRLOG&&OCRLOG(m);return Tesseract.createWorker(['vie','eng'],1,o)})().catch(e=>{_ocr=null;throw new Error('Không khởi động được bộ nhận dạng chữ (OCR): '+(e.message||e))});return _ocr}
-async function ocrCanvas(c,scale){const w=await ocrWorker();const{data}=await w.recognize(c);const items=[];
- for(const ln of data.lines||[]){const lh=(ln.bbox.y1-ln.bbox.y0)/scale;for(const wd of ln.words||[]){if(!wd.text.trim())continue;const b=wd.bbox;items.push({str:wd.text,x:b.x0/scale,top:ln.bbox.y0/scale,w:(b.x1-b.x0)/scale,size:Math.max(6,lh*.78),bold:false,italic:false,font:''})}}
- return{items,conf:data.confidence,text:data.text}}
+let VI_FIX=true,ORIENT_HINT=null;
+async function ocrCanvas(c,scale){const w=await ocrWorker();const{data}=await w.recognize(c);const items=[];const lm=VI_FIX?await viLM():null;const lines=[];
+ let px=null;try{px=c.getContext('2d').getImageData(0,0,c.width,c.height).data}catch(e){}
+ const ink=b=>{if(!px)return 0;let n=0,t=0;const st=Math.max(1,Math.round((b.x1-b.x0)/60));for(let y=b.y0;y<b.y1;y+=st)for(let x=b.x0;x<b.x1;x+=st){const i=(y*c.width+x)*4;t++;if(px[i]<140)n++}return t?n/t:0};
+ const L=[];for(const ln of data.lines||[]){let ws=(ln.words||[]).filter(wd=>wd.text.trim()&&!(wd.confidence<30)&&!(wd.confidence<55&&!/[\p{L}\d]{2}/u.test(wd.text)));const mc=ws.reduce((a,w)=>a+w.confidence,0)/(ws.length||1);if(!ws.length||(mc<45&&ws.length<6))continue;
+  const fx=lm?viFixSeq(lm,ws.map(wd=>wd.text)):ws.map(wd=>wd.text);lines.push(fx.join(' '));
+  /* cỡ chữ ước theo độ rộng ký tự (ổn định hơn chiều cao dòng có dấu chồng) */
+  const em=t=>[...t].reduce((a,ch)=>a+(/\p{Lu}/u.test(ch)?(/[MW]/.test(ch)?.88:.68):/\p{Ll}/u.test(ch)?(/[mw]/.test(ch)?.72:/[ijlft]/.test(ch)?.3:.47):/\d/.test(ch)?.5:.3),0);const est=ws.map((wd,k)=>{const u=em(fx[k]);return [...fx[k]].length>=3&&u>0?(wd.bbox.x1-wd.bbox.x0)/scale/u:null}).filter(Boolean).sort((a,b)=>a-b);const lh=(ln.bbox.y1-ln.bbox.y0)/scale;
+  L.push({ln,ws,fx,size:est.length?est[est.length>>1]:lh*.8,inks:ws.map(wd=>ink(wd.bbox))})}
+ const sizes=L.flatMap(l=>Array(l.ws.length).fill(l.size)).sort((a,b)=>a-b),body=sizes.length?sizes[sizes.length>>1]:12;const allInk=L.flatMap(l=>l.inks).filter(v=>v>0).sort((a,b)=>a-b),inkMed=allInk.length?allInk[allInk.length>>1]:0;
+ for(const l of L){let sz=l.size;sz=Math.abs(sz-body)/body<.2?body:sz;sz=Math.max(7,Math.round(sz*2)/2);
+  const li=l.inks.slice().sort((a,b)=>a-b),lineBold=inkMed>0&&li[li.length>>1]>inkMed*1.25;
+  l.ws.forEach((wd,k)=>{const b=wd.bbox;const bold=lineBold||(inkMed>0&&l.inks[k]>inkMed*1.55&&[...l.fx[k]].length>=4);items.push({str:l.fx[k]+(k<l.ws.length-1?' ':''),x:b.x0/scale,top:l.ln.bbox.y0/scale,w:(b.x1-b.x0)/scale,size:sz,bold,italic:false,font:''})})}
+ /* làm tròn cỡ thân bài về cỡ chuẩn gần nhất */const std=[10,10.5,11,11.5,12,12.5,13,13.5,14],bs=Math.max(7,Math.round(body*2)/2),snap=std.reduce((a,b)=>Math.abs(b-bs)<Math.abs(a-bs)?b:a,bs);if(Math.abs(snap-bs)<=1)items.forEach(it=>{if(it.size===bs)it.size=snap});
+ return{items,conf:data.confidence,text:lines.join('\n'),fixed:!!lm}}
 
+
+/* xoay canvas theo chiều kim đồng hồ + làm rõ ảnh scan (xám, tăng tương phản, bỏ nền ố vàng) */
+function prepOcr(c,ang,clean=true){const o=cv(ang%180?c.height:c.width,ang%180?c.width:c.height),x=o.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,o.width,o.height);if(clean)x.filter='grayscale(1) contrast(1.35) brightness(1.06)';x.translate(o.width/2,o.height/2);x.rotate(ang*Math.PI/180);x.drawImage(c,-c.width/2,-c.height/2);return o}
+/* tự nhận hướng trang: thử đọc một vùng giữa trang ở 4 hướng, chọn hướng đọc được nhiều từ chắc chắn nhất */
+async function detectOrient(c,hint=null){const k=Math.min(1,1600/Math.max(c.width,c.height)),s=cv(c.width*k,c.height*k);s.getContext('2d').drawImage(c,0,0,s.width,s.height);
+ const cw=s.width*.7,ch=s.height*.7,crop=cv(cw,ch);crop.getContext('2d').drawImage(s,s.width*.15,s.height*.15,cw,ch,0,0,cw,ch);const w=await ocrWorker();
+ const score=async a=>{const{data}=await w.recognize(prepOcr(crop,a));const ws=(data.words||[]).filter(x=>x.confidence>70&&/[\p{L}]{2,}/u.test(x.text));return ws.length*(data.confidence||0)};
+ if(hint!=null){const{data}=await w.recognize(prepOcr(crop,hint));const ws=(data.words||[]).filter(x=>x.confidence>70&&/[\p{L}]{2,}/u.test(x.text));if(ws.length>=12&&data.confidence>=78)return hint}
+ const s0=await score(0);const best={a:0,v:s0};for(const a of[90,270,180]){const v=await score(a);if(v>best.v*1.15)Object.assign(best,{a,v})}return best.a}
 /* --- Trích nội dung một trang PDF: chữ (có vị trí, cỡ, đậm), ảnh; tự OCR trang scan --- */
 async function pageContent(pd,i,{ocr='auto',images=true,onStatus}={}){const pg=await pd.getPage(i),vp=pg.getViewport({scale:1}),W=vp.width,H=vp.height;const U=pdfjsLib.Util;
  const ops=await pg.getOperatorList();const tc=await pg.getTextContent();const items=[];
@@ -1163,12 +1274,13 @@ async function pageContent(pd,i,{ocr='auto',images=true,onStatus}={}){const pg=a
    else if(fn===O.endPath||fn===O.clip||fn===O.eoClip){if(fn===O.endPath)lastPath=null}
    else if(fn===O.paintImageXObject||fn===O.paintInlineImageXObject||(O.paintJpegXObject&&fn===O.paintJpegXObject)){const m=U.transform(vp.transform,ctm);const xs=[m[4],m[0]+m[4],m[2]+m[4],m[0]+m[2]+m[4]],ys=[m[5],m[1]+m[5],m[3]+m[5],m[1]+m[3]+m[5]];
     const r={x:Math.min(...xs),top:Math.min(...ys),w:Math.max(...xs)-Math.min(...xs),h:Math.max(...ys)-Math.min(...ys)};if(r.w*r.h>W*H*.5)bigImg++;if(r.w<3||r.h<3||imgs.length>=80)continue;r.ref=fn===O.paintInlineImageXObject?a[0]:a[0];r.inline=fn===O.paintInlineImageXObject;imgs.push(r)}}}
- const chars=items.reduce((s,x)=>s+x.str.trim().length,0);let usedOcr=false,conf=null;
- if(ocr==='always'||(ocr==='auto'&&chars<20&&(bigImg||imgs.length))){onStatus&&onStatus(`Trang ${i}: đang nhận dạng chữ (OCR)…`);const sc=2.5,c=cv(W*sc,H*sc),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:x,viewport:pg.getViewport({scale:sc})}).promise;
-  const r=await ocrCanvas(c,sc);items.length=0;items.push(...r.items);usedOcr=true;conf=r.conf;imgs.length=0}
+ const chars=items.reduce((s,x)=>s+x.str.trim().length,0);let usedOcr=false,conf=null,pageW=W,pageH=H,rotated=0;
+ if(ocr==='always'||(ocr==='auto'&&chars<20&&(bigImg||imgs.length))){onStatus&&onStatus(`Trang ${i}: đang dò hướng trang…`);const sc=Math.min(300/72,4400/Math.max(W,H)),c=cv(W*sc,H*sc),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:x,viewport:pg.getViewport({scale:sc})}).promise;
+  const ang=await detectOrient(c,ORIENT_HINT);ORIENT_HINT=ang;const rc=prepOcr(c,ang);onStatus&&onStatus(`Trang ${i}: đang nhận dạng chữ (OCR)${ang?` · đã tự xoay ${ang}°`:''}…`);
+  const r=await ocrCanvas(rc,sc);items.length=0;items.push(...r.items);usedOcr=true;conf=r.conf;imgs.length=0;if(ang%180){pageW=H;pageH=W}rotated=ang}
  if(images&&!usedOcr){for(const r of imgs){try{const o=r.inline?r.ref:await new Promise((res,rej)=>{const t=setTimeout(()=>rej(),4000);pg.objs.get(r.ref,v=>{clearTimeout(t);res(v)})});r.blob=await imgToBlob(o)}catch(e){}}}
  if(!usedOcr)for(const it of items){const b0=it.top+it.size*.8,b1=it.top+it.size*1.4;it.u=rules.some(r=>r.y1-r.y0<3&&r.y0>=b0&&r.y0<=b1&&Math.min(r.x1,it.x+it.w)-Math.max(r.x0,it.x)>=it.w*.5)}
- return{W,H,items,images:images&&!usedOcr?imgs.filter(r=>r.blob):[],rules:usedOcr?[]:rules,ocr:usedOcr,conf}}
+ return{W:pageW,H:pageH,items,images:images&&!usedOcr?imgs.filter(r=>r.blob):[],rules:usedOcr?[]:rules,ocr:usedOcr,conf,rotated}}
 async function imgToBlob(o){if(!o)return null;let c;if(o.bitmap){c=cv(o.bitmap.width,o.bitmap.height);c.getContext('2d').drawImage(o.bitmap,0,0)}else if(o.data&&o.width){c=cv(o.width,o.height);const id=c.getContext('2d').createImageData(o.width,o.height),d=id.data,s=o.data,n=o.width*o.height;
   if(o.kind===3||s.length===n*4)d.set(s.subarray?s.subarray(0,n*4):s);else if(o.kind===2||s.length===n*3){for(let i=0,j=0;i<n;i++,j+=3){d[i*4]=s[j];d[i*4+1]=s[j+1];d[i*4+2]=s[j+2];d[i*4+3]=255}}
   else if(o.kind===1){const bpr=(o.width+7)>>3;for(let y=0;y<o.height;y++)for(let x=0;x<o.width;x++){const v=(s[y*bpr+(x>>3)]>>(7-(x&7)))&1?255:0;const p=(y*o.width+x)*4;d[p]=d[p+1]=d[p+2]=v;d[p+3]=255}}else return null;c.getContext('2d').putImageData(id,0,0)}else return null;
@@ -1308,11 +1420,11 @@ async function makeXlsx(sheets,{numbers=true,boldFirst=false}={}){await lib('zip
 
 /* --- Khung giao diện chung cho các công cụ chuyển đổi PDF --- */
 function convTool(el,{btn,opts,ext,run}){
- pdfSimple(el,{btn,opts:opts+sel('ocr','Nhận dạng chữ (OCR) cho trang scan',[['auto','Tự động (chỉ trang scan)'],['always','Luôn OCR mọi trang'],['never','Không OCR']],'auto')+opt('r','Trang (trống = tất cả)','<input>'),
+ pdfSimple(el,{btn,opts:opts+sel('ocr','Nhận dạng chữ (OCR) cho trang scan',[['auto','Tự động (chỉ trang scan)'],['always','Luôn OCR mọi trang'],['never','Không OCR']],'auto')+ck('vifix','Tự sửa dấu tiếng Việt sau OCR (từ điển)',true)+opt('r','Trang (trống = tất cả)','<input>'),
   pick:{id:'r',mode:'set',label:'CHUYỂN',color:'#2f6fde',hint:'Bấm chọn trang cần chuyển; không chọn = tất cả',sum:(s,n)=>s.length?`Sẽ chuyển ${s.length} trang: ${compact(s)}`:`Chưa chọn: chuyển <b>tất cả ${n} trang</b>`},
   go:async([f],el,out)=>{const pd=await pdfDoc(await readBuf(f));const ps=val(el,'r').trim()?parseRanges(val(el,'r'),pd.numPages):[...Array(pd.numPages)].map((_,i)=>i+1);if(!ps.length)throw new Error('Chưa chọn trang');
    const st=h('<div class="note"></div>');out.box.querySelector('.list').append(st);const set=t=>st.textContent=t;OCRLOG=m=>{if(m.status==='recognizing text')set(`${st.dataset.p||''} ${Math.round(m.progress*100)}%`);else if(m.status&&/load|initializ/.test(m.status))set('Đang nạp bộ nhận dạng tiếng Việt… '+Math.round((m.progress||0)*100)+'%')};
-   const pages=[];let ocrN=0,confs=[];for(const i of ps){st.dataset.p=`Trang ${i}/${pd.numPages}`;set(`Đang đọc trang ${i}/${pd.numPages}…`);const c=await pageContent(pd,i,{ocr:val(el,'ocr'),images:ext==='docx'&&val(el,'img'),onStatus:t=>{st.dataset.p=t;set(t)}});if(c.ocr){ocrN++;confs.push(c.conf)}c.no=i;pages.push(c)}
+   VI_FIX=val(el,'vifix');ORIENT_HINT=null;const pages=[];let ocrN=0,confs=[];for(const i of ps){st.dataset.p=`Trang ${i}/${pd.numPages}`;set(`Đang đọc trang ${i}/${pd.numPages}…`);const c=await pageContent(pd,i,{ocr:val(el,'ocr'),images:ext==='docx'&&val(el,'img'),onStatus:t=>{st.dataset.p=t;set(t)}});if(c.ocr){ocrN++;confs.push(c.conf)}c.no=i;pages.push(c)}
    set('Đang tạo tệp…');const blob=await run(pages,el,pd,ps);st.remove();OCRLOG=null;
    const info=`${ps.length} trang · ${fmtB(blob.size)}${ocrN?` · OCR ${ocrN} trang (độ tin cậy ~${Math.round(confs.reduce((a,b)=>a+b,0)/confs.length)}%)`:''}`;
    out.add(baseName(f.name)+'.'+ext,blob,info);if(!pages.some(p=>p.items.length))out.msg('<span class="bad">Không tìm thấy chữ nào. Nếu là bản scan, hãy chọn "Luôn OCR mọi trang".</span>')}})}
@@ -1338,11 +1450,11 @@ tool({id:'pdf-sang-html',cat:'pdf',name:'PDF sang trang web (HTML)',desc:'Chuy�
   return new Blob([`<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tài liệu</title><style>body{font-family:system-ui,sans-serif;max-width:780px;margin:40px auto;padding:0 16px;line-height:1.6}h2{line-height:1.25}hr{border:0;border-top:1px dashed #ccc;margin:28px 0}table{border-collapse:collapse;margin:12px 0}td,th{border:1px solid #bbb;padding:4px 8px}</style></head><body>\n${b}</body></html>`],{type:'text/html'})}})}});
 
 tool({id:'ocr-anh',cat:'img',name:'Nhận dạng chữ trong ảnh (OCR)',desc:'Đọc chữ tiếng Việt/Anh từ ảnh chụp, ảnh scan, ảnh màn hình; xuất văn bản hoặc Word',kw:'ocr image to text nhan dang chu scan',run(el){
- el.innerHTML=`<div class="pane"><div id="pk"></div><div class="row" style="margin-top:10px">${ck('pre','Tăng nét ảnh trước khi đọc (ảnh mờ, ảnh chụp)',true)}${sel('lay','Bố cục Word',[['flow','Gộp đoạn văn'],['line','Giữ từng dòng']],'flow')}</div><p class="note" id="st"></p></div><div class="pane" id="rs" hidden><textarea id="o" style="min-height:320px"></textarea><div class="row" style="margin-top:10px"><button class="btn" id="cp">Sao chép</button><button class="btn" id="tx">Tải .txt</button><button class="btn p" id="wd">Tải Word (.docx)</button></div></div>`;
+ el.innerHTML=`<div class="pane"><div id="pk"></div><div class="row" style="margin-top:10px">${ck('pre','Tăng nét ảnh trước khi đọc (ảnh mờ, ảnh chụp)',true)}${ck('vifix','Tự sửa dấu tiếng Việt (từ điển)',true)}${sel('lay','Bố cục Word',[['flow','Gộp đoạn văn'],['line','Giữ từng dòng']],'flow')}</div><p class="note" id="st"></p></div><div class="pane" id="rs" hidden><textarea id="o" style="min-height:320px"></textarea><div class="row" style="margin-top:10px"><button class="btn" id="cp">Sao chép</button><button class="btn" id="tx">Tải .txt</button><button class="btn p" id="wd">Tải Word (.docx)</button></div></div>`;
  let pages=[],nm='van-ban';const st=$('#st',el);
- filePick($('#pk',el),{accept:'image/*',multiple:true,label:'Chọn ảnh có chữ (nhiều ảnh được)',onFiles:async fs=>{pages=[];nm=baseName(fs[0].name);let all='';OCRLOG=m=>{if(m.status==='recognizing text')st.textContent=`${st.dataset.p} ${Math.round(m.progress*100)}%`;else if(m.status)st.textContent='Đang nạp bộ nhận dạng tiếng Việt… '+Math.round((m.progress||0)*100)+'%'};
-  try{for(const[k,f]of fs.entries()){st.dataset.p=`Đang đọc ảnh ${k+1}/${fs.length}:`;const img=await loadImg(f);let sc=Math.min(3,Math.max(1,2000/Math.max(img.naturalWidth,img.naturalHeight)));const c=cv(img.naturalWidth*sc,img.naturalHeight*sc),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);if(val(el,'pre'))x.filter='grayscale(1) contrast(1.35)';x.drawImage(img,0,0,c.width,c.height);
-   const r=await ocrCanvas(c,sc);pages.push({W:img.naturalWidth,H:img.naturalHeight,items:r.items,images:[]});all+=(fs.length>1?`--- ${f.name} ---\n`:'')+r.text.trim()+'\n\n';st.textContent=`Xong ${k+1}/${fs.length} ảnh · độ tin cậy ~${Math.round(r.conf)}%`}
+ filePick($('#pk',el),{accept:'image/*',multiple:true,label:'Chọn ảnh có chữ (nhiều ảnh được)',onFiles:async fs=>{pages=[];nm=baseName(fs[0].name);let all='';VI_FIX=val(el,'vifix');ORIENT_HINT=null;OCRLOG=m=>{if(m.status==='recognizing text')st.textContent=`${st.dataset.p} ${Math.round(m.progress*100)}%`;else if(m.status)st.textContent='Đang nạp bộ nhận dạng tiếng Việt… '+Math.round((m.progress||0)*100)+'%'};
+  try{for(const[k,f]of fs.entries()){st.dataset.p=`Đang đọc ảnh ${k+1}/${fs.length}:`;const img=await loadImg(f);let sc=Math.min(3,Math.max(1,3000/Math.max(img.naturalWidth,img.naturalHeight)));const c0=cv(img.naturalWidth*sc,img.naturalHeight*sc),x=c0.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c0.width,c0.height);x.drawImage(img,0,0,c0.width,c0.height);
+   st.textContent=`Ảnh ${k+1}: đang dò hướng…`;const ang=await detectOrient(c0,ORIENT_HINT);ORIENT_HINT=ang;const c=prepOcr(c0,ang,val(el,'pre'));const r=await ocrCanvas(c,sc);const W0=ang%180?img.naturalHeight:img.naturalWidth,H0=ang%180?img.naturalWidth:img.naturalHeight;pages.push({W:W0,H:H0,items:r.items,images:[]});all+=(fs.length>1?`--- ${f.name} ---\n`:'')+r.text.trim()+'\n\n';st.textContent=`Xong ${k+1}/${fs.length} ảnh · độ tin cậy ~${Math.round(r.conf)}%`}
    $('#rs',el).hidden=false;$('#o',el).value=all.trim()}catch(e){st.innerHTML='<span class="bad">'+esc(e.message)+'</span>'}OCRLOG=null}});
  $('#cp',el).onclick=()=>copy($('#o',el).value);$('#tx',el).onclick=()=>download($('#o',el).value,nm+'.txt');
  $('#wd',el).onclick=async()=>download(await makeDocx(pages,{merge:val(el,'lay')==='flow'}),nm+'.docx')}});
