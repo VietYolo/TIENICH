@@ -1,0 +1,30 @@
+HỘP CÔNG CỤ – HƯỚNG DẪN SỬ DỤNG
+================================
+
+1. DÙNG NGAY TRÊN MÁY
+   - Giải nén thư mục, mở tệp index.html bằng Chrome, Edge hoặc Firefox.
+   - Giữ thư mục "lib" nằm cạnh index.html: đó là thư viện PDF, ZIP, QR, Markdown.
+     Nhờ vậy các công cụ chạy được cả khi không có mạng.
+   - Nếu chỉ dùng mỗi tệp index.html (không có thư mục lib), app vẫn chạy,
+     nhưng sẽ tải thư viện từ cdn.jsdelivr.net khi cần (cần mạng lần đầu).
+
+2. ĐƯA LÊN TÊN MIỀN CỦA BẠN
+   - Tải cả thư mục (index.html + lib/) lên hosting tĩnh bất kỳ:
+     GitHub Pages, Netlify, Vercel, Cloudflare Pages, hoặc hosting cPanel.
+   - Không cần máy chủ, cơ sở dữ liệu hay PHP. Mọi xử lý diễn ra trên trình duyệt
+     của người dùng, tệp không bị tải lên đâu cả.
+
+3. ĐỔI TÊN / THƯƠNG HIỆU
+   - Mở index.html, tìm "Hộp Công Cụ" và "HC" để đổi tên và logo.
+   - Màu chủ đạo: tìm "--acc:#0f9d76" trong phần <style> đầu tệp.
+
+4. THÊM CÔNG CỤ MỚI
+   Mỗi công cụ là một khối tool({...}) trong phần <script>:
+     tool({id:'ten-khong-dau', cat:'util', name:'Tên hiển thị', desc:'Mô tả ngắn',
+           kw:'tu khoa tim kiem', run(el){ el.innerHTML='...'; }});
+   Danh mục (cat): img, pdf, data, dev, text, design, files, util, biz, social, sec, media.
+
+5. PHÍM TẮT
+   Ctrl + K hoặc phím /  : mở ô tìm công cụ
+   Ctrl + V               : dán ảnh/tệp vào công cụ đang mở
+   Bấm ☆                  : ghim công cụ vào mục Yêu thích (lưu trên trình duyệt)
