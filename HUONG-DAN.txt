@@ -1,4 +1,4 @@
-HỘP CÔNG CỤ – HƯỚNG DẪN SỬ DỤNG
+TIỆN ÍCH CÁ NHÂN (NQV) – HƯỚNG DẪN SỬ DỤNG
 ================================
 
 1. DÙNG NGAY TRÊN MÁY
@@ -15,7 +15,7 @@ HỘP CÔNG CỤ – HƯỚNG DẪN SỬ DỤNG
      của người dùng, tệp không bị tải lên đâu cả.
 
 3. ĐỔI TÊN / THƯƠNG HIỆU
-   - Mở index.html, tìm "Hộp Công Cụ" và "HC" để đổi tên và logo.
+   - Mở index.html, tìm "Tiện ích cá nhân" và "NQV" để đổi tên và logo.
    - Màu chủ đạo: tìm "--acc:#0f9d76" trong phần <style> đầu tệp.
 
 4. THÊM CÔNG CỤ MỚI
